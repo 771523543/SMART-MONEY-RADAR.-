@@ -60,8 +60,10 @@ export async function GET() {
     .filter((item) => item.chainId && allowedChains.has(item.chainId.toLowerCase()) && item.tokenAddress)
     .slice(0, 32);
 
-  // Limit concurrent pair lookups to avoid hammering the public provider.
-  const enriched = await Promise.all(candidates.map(async (item) => {
+  // Process lookups in small batches to respect the public provider.
+  const enriched: Array<Record<string, unknown>> = [];
+  for (let offset = 0; offset < candidates.length; offset += 6) {
+    const batch = await Promise.all(candidates.slice(offset, offset + 6).map(async (item) => {
     const key = `${item.chainId}:${item.tokenAddress!.toLowerCase()}`;
     const boost = boostMap.get(key);
     try {
@@ -108,7 +110,9 @@ export async function GET() {
         source: "DexScreener"
       };
     }
-  }));
+    }));
+    enriched.push(...batch);
+  }
 
   return NextResponse.json({
     tokens: enriched,
