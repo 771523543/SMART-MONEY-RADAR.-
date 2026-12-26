@@ -10,6 +10,14 @@ type Token = {
   url: string | null;
   icon: string | null;
   boostAmount: number | null;
+  symbol: string | null;
+  priceUsd: string | null;
+  liquidityUsd: number | null;
+  volume24hUsd: number | null;
+  fdvUsd: number | null;
+  dex: string | null;
+  pairAddress: string | null;
+  pairDataAvailable: boolean;
   source: string;
   fetchedAt: string;
 };
@@ -152,12 +160,18 @@ export default function Home() {
                 <div className="text-[10px] text-slate-500">TOKEN ADDRESS</div>
                 <div className="mt-1 break-all font-mono text-xs text-slate-300">{shortAddress(token.address)}</div>
               </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="rounded-lg bg-[#0d1626] p-2"><div className="text-[10px] text-slate-500">PRICE USD</div><div className="mt-1 text-xs text-slate-200">{token.priceUsd ? `${Number(token.priceUsd).toPrecision(5)}` : "Unavailable"}</div></div>
+                <div className="rounded-lg bg-[#0d1626] p-2"><div className="text-[10px] text-slate-500">LIQUIDITY</div><div className="mt-1 text-xs text-slate-200">{token.liquidityUsd === null ? "Unavailable" : `${token.liquidityUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}</div></div>
+                <div className="rounded-lg bg-[#0d1626] p-2"><div className="text-[10px] text-slate-500">24H VOLUME</div><div className="mt-1 text-xs text-slate-200">{token.volume24hUsd === null ? "Unavailable" : `${token.volume24hUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}</div></div>
+                <div className="rounded-lg bg-[#0d1626] p-2"><div className="text-[10px] text-slate-500">FULLY DILUTED VALUE</div><div className="mt-1 text-xs text-slate-200">{token.fdvUsd === null ? "Unavailable" : `${token.fdvUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}</div></div>
+              </div>
               <div className="mt-3 flex items-center justify-between text-xs">
-                <span className="text-slate-500">Boost amount</span>
-                <span className="text-slate-300">{token.boostAmount === null ? "Not available" : token.boostAmount}</span>
+                <span className="text-slate-500">{token.dex ? `DEX · ${token.dex}` : "DEX pair"}</span>
+                <span className="text-slate-400">{token.boostAmount === null ? "No boost data" : `Boost ${token.boostAmount}`}</span>
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-                <span className="inline-flex items-center gap-1 text-[11px] text-amber-300"><AlertTriangle size={13}/> Not safety-checked</span>
+                <span className="inline-flex items-center gap-1 text-[11px] text-amber-300"><AlertTriangle size={13}/> {token.pairDataAvailable ? "Not safety-checked" : "Pair data unavailable"}</span>
                 {token.url && <a href={token.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-emerald-300 hover:text-emerald-200">Open pair <ArrowUpRight size={14}/></a>}
               </div>
             </article>
