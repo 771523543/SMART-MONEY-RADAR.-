@@ -10,8 +10,6 @@ type TokenProfile = {
   description?: string;
   url?: string;
   icon?: string;
-  header?: string;
-  links?: Array<{ type?: string; label?: string; url?: string }>;
 };
 
 type Boost = {
@@ -19,6 +17,18 @@ type Boost = {
   tokenAddress?: string;
   amount?: number;
   totalAmount?: number;
+};
+
+type Pair = {
+  chainId?: string;
+  dexId?: string;
+  url?: string;
+  pairAddress?: string;
+  priceUsd?: string;
+  fdv?: number;
+  liquidity?: { usd?: number };
+  volume?: { h24?: number };
+  baseToken?: { address?: string; name?: string; symbol?: string };
 };
 
 async function getJson<T>(url: string): Promise<T> {
@@ -39,37 +49,76 @@ export async function GET() {
   const profiles = profilesResult.status === "fulfilled" ? profilesResult.value : [];
   const boosts = boostsResult.status === "fulfilled" ? boostsResult.value : [];
   const boostMap = new Map<string, Boost>();
+
   for (const boost of boosts) {
     if (boost.chainId && boost.tokenAddress) {
       boostMap.set(`${boost.chainId}:${boost.tokenAddress.toLowerCase()}`, boost);
     }
   }
 
-  const tokens = profiles
+  const candidates = profiles
     .filter((item) => item.chainId && allowedChains.has(item.chainId.toLowerCase()) && item.tokenAddress)
-    .map((item) => {
-      const key = `${item.chainId}:${item.tokenAddress!.toLowerCase()}`;
-      const boost = boostMap.get(key);
+    .slice(0, 32);
+
+  // Limit concurrent pair lookups to avoid hammering the public provider.
+  const enriched = await Promise.all(candidates.map(async (item) => {
+    const key = `${item.chainId}:${item.tokenAddress!.toLowerCase()}`;
+    const boost = boostMap.get(key);
+    try {
+      const pairs = await getJson<Pair[]>(
+        `https://api.dexscreener.com/token-pairs/v1/${encodeURIComponent(item.chainId!)}/${encodeURIComponent(item.tokenAddress!)}`
+      );
+      const bestPair = [...pairs].sort(
+        (a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0)
+      )[0];
+
+      return {
+        chain: item.chainId,
+        address: item.tokenAddress,
+        description: item.description ?? bestPair?.baseToken?.name ?? bestPair?.baseToken?.symbol ?? null,
+        symbol: bestPair?.baseToken?.symbol ?? null,
+        url: bestPair?.url ?? item.url ?? null,
+        icon: item.icon ?? null,
+        boostAmount: boost?.totalAmount ?? boost?.amount ?? null,
+        priceUsd: bestPair?.priceUsd ?? null,
+        liquidityUsd: bestPair?.liquidity?.usd ?? null,
+        volume24hUsd: bestPair?.volume?.h24 ?? null,
+        fdvUsd: bestPair?.fdv ?? null,
+        dex: bestPair?.dexId ?? null,
+        pairAddress: bestPair?.pairAddress ?? null,
+        pairDataAvailable: Boolean(bestPair),
+        source: "DexScreener"
+      };
+    } catch {
       return {
         chain: item.chainId,
         address: item.tokenAddress,
         description: item.description ?? null,
+        symbol: null,
         url: item.url ?? null,
         icon: item.icon ?? null,
         boostAmount: boost?.totalAmount ?? boost?.amount ?? null,
-        source: "DexScreener",
-        fetchedAt: new Date().toISOString()
+        priceUsd: null,
+        liquidityUsd: null,
+        volume24hUsd: null,
+        fdvUsd: null,
+        dex: null,
+        pairAddress: null,
+        pairDataAvailable: false,
+        source: "DexScreener"
       };
-    });
+    }
+  }));
 
   return NextResponse.json({
-    tokens,
+    tokens: enriched,
     sources: {
       dexScreenerProfiles: profilesResult.status === "fulfilled",
-      dexScreenerBoosts: boostsResult.status === "fulfilled"
+      dexScreenerBoosts: boostsResult.status === "fulfilled",
+      dexScreenerPairLookups: enriched.some((item) => item.pairDataAvailable)
     },
     fetchedAt: new Date().toISOString(),
-    note: "Discovery feed only. A listed profile or boost is not proof of safety, wallet quality, or profitability."
+    note: "Market discovery only. Boosts are promotional activity, not proof of smart money, token safety, or profitability."
   }, {
     headers: { "Cache-Control": "s-maxage=30, stale-while-revalidate=30" }
   });
