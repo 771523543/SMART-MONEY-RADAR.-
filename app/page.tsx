@@ -122,7 +122,7 @@ export default function Home() {
           <div>
             <div className="text-xs font-semibold tracking-widest text-slate-500">LIVE DATA FEED</div>
             <h2 className="mt-1 text-xl font-semibold">Latest token profiles</h2>
-            <p className="mt-1 text-xs text-slate-500">Provider: DexScreener · {lastUpdated ? `Updated ${lastUpdated}` : "Waiting for first response"}</p>
+            <p className="mt-1 text-xs text-slate-500">Discovery: DexScreener · Uniswap pools surfaced when indexed by the feed · {lastUpdated ? `Updated ${lastUpdated}` : "Waiting for first response"}</p>
           </div>
           <button onClick={() => void load()} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-sm hover:border-emerald-400/50 disabled:opacity-50">
             <RefreshCw size={15} className={loading ? "animate-spin" : ""}/> Refresh feed
@@ -167,7 +167,7 @@ export default function Home() {
                 <div className="rounded-lg bg-[#0d1626] p-2"><div className="text-[10px] text-slate-500">FULLY DILUTED VALUE</div><div className="mt-1 text-xs text-slate-200">{token.fdvUsd === null ? "Unavailable" : `${token.fdvUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}</div></div>
               </div>
               <div className="mt-3 flex items-center justify-between text-xs">
-                <span className="text-slate-500">{token.dex ? `DEX · ${token.dex}` : "DEX pair"}</span>
+                <span className="text-slate-500">{token.dex ? `DEX · ${token.dex}` : "DEX pair"}{token.dex?.toLowerCase().includes("uniswap") ? " · UNISWAP POOL" : ""}</span>
                 <span className="text-slate-400">{token.boostAmount === null ? "No boost data" : `Boost ${token.boostAmount}`}</span>
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
@@ -178,8 +178,9 @@ export default function Home() {
           ))}
         </div>}
 
-        <section className="mt-7 grid gap-3 md:grid-cols-3">
+        <section className="mt-7 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center gap-2 text-sm font-medium"><Database size={16} className="text-emerald-300"/> Discovery provider</div><p className="mt-2 text-xs text-slate-400">DexScreener profile and latest boost endpoints.</p><p className={`mt-3 text-xs ${feed?.sources.dexScreenerProfiles ? "text-emerald-300" : "text-amber-300"}`}>{feed?.sources.dexScreenerProfiles ? "Connected · response received" : "Waiting / unavailable"}</p></div>
+          <div className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center gap-2 text-sm font-medium"><Blocks size={16} className="text-emerald-300"/> Uniswap pools</div><p className="mt-2 text-xs text-slate-400">Uniswap v2/v3/v4 pools are included when returned by the DEX pair feed. Direct Uniswap subgraph indexing is a separate integration.</p><p className="mt-3 text-xs text-amber-300">Direct indexer pending · The Graph API key required</p></div>
           <div className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center gap-2 text-sm font-medium"><ShieldCheck size={16} className="text-amber-300"/> Token safety</div><p className="mt-2 text-xs text-slate-400">Honeypot, owner privileges, holder concentration and liquidity locks.</p><p className="mt-3 text-xs text-amber-300">Provider integration pending</p></div>
           <div className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center gap-2 text-sm font-medium"><Bell size={16} className="text-amber-300"/> Smart money alerts</div><p className="mt-2 text-xs text-slate-400">Three or more vetted wallets buying the same token in a short window.</p><p className="mt-3 text-xs text-amber-300">Wallet history integration pending</p></div>
         </section>
